@@ -1,0 +1,49 @@
+{% if flash %}<div class="flash {{ 'ok' if flash_ok else 'warn' }}">{{ flash }}</div>{% endif %}
+{% if result and result.items %}
+<div class="panel">
+  <div class="row" style="align-items:center">
+    <h3 style="margin:0" class="grow">Imported {{ result.items|length }} image(s)</h3>
+    <a class="btn primary" href="/judge">Start judging →</a>
+  </div>
+  <p class="muted-sm">
+    {{ result.matched_count }} matched a style set ·
+    {{ result.unmatched_count }} with no match ·
+    {{ result.created_combinations }} new combination(s) ·
+    {{ result.checkpoint_ids|length }} checkpoint(s)
+  </p>
+
+  <div class="preview-list">
+    {% for item in result.items %}
+    <div class="list-item" style="align-items:center">
+      {% if item.generation_id %}
+      <img src="/thumb/{{ item.generation_id }}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--border)">
+      {% endif %}
+      <div class="grow">
+        {% if item.matched_style_ids %}
+          <strong>{{ item.display_name }}</strong>
+          <span class="tag-pill kind-style">{{ item.matched_style_ids|length }} style(s)</span>
+        {% else %}
+          <span class="muted">no style match — judge it by stars</span>
+        {% endif %}
+        {% if item.unmatched_segments %}
+        <div class="muted-sm">leftover: {% for seg in item.unmatched_segments %}<span class="tag-pill">{{ seg }}</span>{% endfor %}</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% if result.all_unmatched %}
+<div class="panel">
+  <h3>Unmatched segments</h3>
+  <p class="muted-sm">
+    These prompt segments did not match any existing Style. Add them as styles in
+    the Styles tab if you want them matched next time.
+  </p>
+  <div>
+    {% for seg in result.all_unmatched %}<span class="tag-pill">{{ seg }}</span>{% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endif %}

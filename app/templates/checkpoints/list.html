@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Checkpoints · Style Explorer{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Checkpoints</h1><span class="spacer"></span>
+  <span class="muted-sm">{{ total }} checkpoints</span>
+  <button hx-post="/checkpoints/reconcile" hx-target="#ckpt-body" hx-swap="innerHTML"
+          hx-indicator="#rec-spin">Reconcile with Forge</button>
+  <span id="rec-spin" class="htmx-indicator muted-sm">matching…</span>
+</div>
+
+<div class="panel">
+  <h3>Import from the Forge checkpoint-defaults extension</h3>
+  <p class="muted-sm">Pulls each checkpoint's render settings + default prompt from your extension's <code>checkpoint_defaults.json</code>. The path is remembered for next time.</p>
+  <form hx-post="/checkpoints/import" hx-target="#ckpt-body" hx-swap="innerHTML" class="row" style="align-items:center">
+    <input type="text" name="path" value="{{ defaults_path or '' }}" class="grow"
+           placeholder="full path to checkpoint_defaults.json">
+    <label class="muted-sm" style="flex:0 0 auto"><input type="checkbox" name="overwrite" value="true"> overwrite existing</label>
+    <button class="primary" type="submit" style="flex:0 0 auto">Import</button>
+  </form>
+</div>
+
+<p class="muted-sm">Each checkpoint owns its render settings + default prompt. Reconcile matches each to a live Forge model title (with hash) for reliable switching.</p>
+<div id="ckpt-body">{% include "checkpoints/_list_body.html" %}</div>
+{% endblock %}

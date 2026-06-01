@@ -1,0 +1,12 @@
+{% if flash %}<div class="flash {% if queued %}ok{% endif %}">{{ flash }}</div>{% endif %}
+{% if queued %}
+<div class="panel">
+  <h3>Queued for judging</h3>
+  <ol class="explore-queued">
+    {% for name in queued %}<li>{{ name }}</li>{% endfor %}
+  </ol>
+  <p class="muted-sm">These combinations are generating now. When their images are ready,
+    head to the Judge view to compare them.</p>
+  <a class="primary" href="/judge?checkpoint_id={{ checkpoint_id }}">Go to Judge →</a>
+</div>
+{% endif %}

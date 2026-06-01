@@ -1,0 +1,10 @@
+{% if flash %}<div class="flash {{ 'ok' if flash_ok else 'warn' }}">{{ flash }}</div>{% endif %}
+<table class="grid">
+  <thead>
+    <tr><th>Name / alias</th><th>Kind</th><th>Trigger words</th><th>Default wt</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for lora in loras %}{% include "library/_lora_row.html" %}{% endfor %}
+  </tbody>
+</table>
+{% if loras|length == 0 %}<p class="muted">No LoRAs match. Try a rescan or clear the search.</p>{% endif %}

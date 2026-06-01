@@ -1,0 +1,58 @@
+{% if flash %}<div class="flash ok" style="margin-bottom:12px">{{ flash }}</div>{% endif %}
+
+{% macro q_row(item) %}
+<div class="q-row {{ 'running' if item.status == 'running' else '' }}">
+  {% if item.status == 'running' %}
+    <span class="q-pos q-spin">⏳</span>
+  {% else %}
+    <span class="q-pos">{{ item.position }}</span>
+  {% endif %}
+  <div class="q-main">
+    <div class="q-summary">{{ item.summary }}</div>
+    <div class="q-meta">{{ item.checkpoint }}</div>
+  </div>
+  <span class="q-badge {{ item.origin }}" title="{% if item.origin == 'reroll' %}Urgent re-roll — runs next{% elif item.origin == 'requested' %}You specifically requested this{% else %}Auto-queued background fill{% endif %}">{{ item.origin_label }}</span>
+  {% if item.status == 'running' %}
+    <span class="muted-sm" title="The image being rendered now can't be cancelled">rendering…</span>
+  {% else %}
+    <button class="btn small danger" title="Cancel this job before it's sent to Forge"
+            hx-post="/queue/{{ item.job_id }}/cancel" hx-target="#queue-list" hx-swap="innerHTML">Cancel</button>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% if not view.running and not view.queued %}
+<div class="panel">
+  <p>Nothing queued. 🎉</p>
+  <p class="muted-sm">Generate from <a href="/judge">Play</a> or <a href="/explore">Explore</a>, and jobs will show up here as they wait to render.</p>
+</div>
+{% else %}
+
+{% if view.running %}
+<div class="q-section">
+  <h3>Rendering now</h3>
+  {% for item in view.running %}{{ q_row(item) }}{% endfor %}
+</div>
+{% endif %}
+
+<div class="q-section">
+  <h3>Up next <span class="muted-sm">({{ view.queued|length }} queued{% if view.n_reroll %} · {{ view.n_reroll }} re-roll{% endif %}{% if view.n_requested %} · {{ view.n_requested }} requested{% endif %}{% if view.n_auto %} · {{ view.n_auto }} auto{% endif %})</span></h3>
+
+  {% if view.queued %}
+  <div class="q-controls">
+    <span class="spacer"></span>
+    {% if view.n_auto %}
+    <button class="btn small" title="Cancel only the auto-queued background fill — keep your requested ones"
+            hx-post="/queue/cancel-auto" hx-target="#queue-list" hx-swap="innerHTML"
+            hx-confirm="Cancel all {{ view.n_auto }} auto-queued job(s)?">Cancel auto-queued</button>
+    {% endif %}
+    <button class="btn small danger" title="Cancel everything still waiting (the rendering one keeps going)"
+            hx-post="/queue/cancel-all" hx-target="#queue-list" hx-swap="innerHTML"
+            hx-confirm="Cancel all {{ view.queued|length }} queued job(s)?">Cancel all</button>
+  </div>
+  {% for item in view.queued %}{{ q_row(item) }}{% endfor %}
+  {% else %}
+  <p class="muted-sm">Queue empty — the job above is the last one.</p>
+  {% endif %}
+</div>
+{% endif %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Import · Style Explorer{% endblock %}
+{% block head %}
+<style>
+  .import-hero { font-size: 1.05rem; }
+  .import-grid { display: grid; gap: 12px; }
+  .import-grid textarea { min-height: 160px; }
+  .big-drop input[type=file] { padding: 10px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Drop in your images</h1></div>
+
+<div class="panel">
+  <p class="import-hero muted">
+    Point at a folder of images you've already made — your renders are read
+    <strong>in place</strong> (nothing is copied or regenerated), and each image's
+    checkpoint is detected automatically. Then dive straight into rating &amp; comparing.
+  </p>
+
+  <form class="import-grid" hx-post="/import/folder" hx-target="#import-result" hx-swap="innerHTML"
+        hx-indicator="#imp-spin">
+    <label class="field">
+      <span>Folder of images</span>
+      <input type="text" name="folder" value="{{ last_folder }}"
+             placeholder="e.g. Q:\StabilityMatrix\...\Stable Diffusion WebUI Forge\outputs"
+             title="The full path to a folder of PNGs. Subfolders are included.">
+    </label>
+    <div class="row" style="align-items:center">
+      <label class="muted-sm" style="flex:0 0 auto" title="Include images in subfolders too">
+        <input type="checkbox" name="recursive" value="true" checked> include subfolders
+      </label>
+      <label class="field" style="flex:1" title="Leave on Auto unless these images are all one model the metadata doesn't name">
+        <span>Checkpoint</span>
+        <select name="checkpoint_id">
+          <option value="0">Auto-detect from each image (recommended)</option>
+          {% for c in checkpoints %}<option value="{{ c.id }}">force: {{ c.name }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <div>
+      <button class="btn primary" type="submit" style="font-size:1.05rem; padding:12px 20px">Import this folder</button>
+      <span id="imp-spin" class="htmx-indicator muted-sm">reading images…</span>
+    </div>
+  </form>
+</div>
+
+<details class="panel">
+  <summary><strong>Or upload specific files</strong> <span class="muted-sm">(copies them into the app)</span></summary>
+  <form class="import-grid" hx-post="/import/files" hx-encoding="multipart/form-data"
+        hx-target="#import-result" hx-swap="innerHTML" hx-indicator="#imp-spin2" style="margin-top:10px">
+    <label class="field big-drop"><span>Image files</span>
+      <input type="file" name="files" multiple accept="image/png,image/jpeg,image/webp">
+    </label>
+    <label class="field" style="max-width:420px"><span>Checkpoint</span>
+      <select name="checkpoint_id">
+        <option value="0">Auto-detect from each image</option>
+        {% for c in checkpoints %}<option value="{{ c.id }}">force: {{ c.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <div><button class="btn primary" type="submit">Upload &amp; import</button>
+      <span id="imp-spin2" class="htmx-indicator muted-sm">importing…</span></div>
+  </form>
+</details>
+
+<details class="panel">
+  <summary><strong>Advanced: paste metadata text</strong> <span class="muted-sm">(no image stored — just seeds combinations)</span></summary>
+  <form class="import-grid" hx-post="/import" hx-target="#import-result" hx-swap="innerHTML" style="margin-top:10px">
+    <label class="field"><span>Paste A1111/Forge <code>parameters</code> text (separate images with a line of <code>---</code>)</span>
+      <textarea name="blob" placeholder="wlop, studio ghibli, 1girl
+Steps: 30, Sampler: DPM++ 2M, Seed: 12345, Size: 512x512, Model: yourCheckpoint"></textarea>
+    </label>
+    <div><button class="btn" type="submit">Import metadata only</button></div>
+  </form>
+</details>
+
+<div id="import-result"></div>
+
+<hr style="border:none; border-top:1px solid var(--border); margin:28px 0">
+
+<div class="panel">
+  <h3>…or turn images into Subjects</h3>
+  <p class="muted-sm">Drop in an image (or a txt2img grid) and capture its <em>prompt</em> as a reusable
+  <strong>Subject</strong> — including Dynamic Prompts <code>{a|b|c}</code> and any
+  <strong>Regional Prompter</strong> regions, so you can generate fresh style combos over that exact setup.</p>
+
+  <form hx-post="/import/subjects/folder" hx-target="#subject-result" hx-swap="innerHTML" class="import-grid">
+    <label class="field"><span>Folder of images</span>
+      <input type="text" name="folder" value="{{ last_folder }}" placeholder="full path to a folder of PNGs"></label>
+    <div><button class="btn primary" type="submit">Create subjects from folder</button></div>
+  </form>
+
+  <details style="margin-top:10px">
+    <summary class="muted-sm">Upload files / paste metadata instead</summary>
+    <form hx-post="/import/subjects/files" hx-encoding="multipart/form-data" hx-target="#subject-result" hx-swap="innerHTML" style="margin-top:10px">
+      <label class="field"><span>Image files</span>
+        <input type="file" name="files" multiple accept="image/png,image/jpeg,image/webp"></label>
+      <div><button class="btn" type="submit">Create subjects from files</button></div>
+    </form>
+    <form hx-post="/import/subjects/text" hx-target="#subject-result" hx-swap="innerHTML" style="margin-top:10px">
+      <label class="field"><span>Paste <code>parameters</code> text (one or more, separated by <code>---</code>)</span>
+        <textarea name="blob" placeholder="1girl BREAK red dress BREAK blue sky
+Steps: 30, Sampler: Euler a, Seed: 1, Size: 512x512, Model: yourCheckpoint, RP Active: True, RP Divide mode: Matrix, ..."></textarea></label>
+      <div><button class="btn" type="submit">Create subjects from text</button></div>
+    </form>
+  </details>
+
+  <div id="subject-result"></div>
+</div>
+{% endblock %}

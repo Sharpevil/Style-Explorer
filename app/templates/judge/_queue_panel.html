@@ -1,0 +1,4 @@
+{% if flash %}<div class="flash ok">{{ flash }}</div>{% endif %}
+<div class="queue-status">
+  <span class="dot">●</span> {{ status.running }} baking · {{ status.queued }} queued · {{ status.ready_images }} ready{% if status.error %} · {{ status.error }} errored{% endif %}
+</div>

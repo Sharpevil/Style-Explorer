@@ -1,0 +1,49 @@
+{% macro rejected_body(vetoes, removed) %}
+{% if removed is defined and removed %}
+<p class="flash ok">Un-vetoed — it can be ranked and judged again.</p>
+{% endif %}
+{% if not vetoes %}
+<div class="panel">
+  <p class="muted">Nothing rejected. Combinations you veto from the Judge tab show up here so you can bring them back.</p>
+</div>
+{% else %}
+<div class="panel">
+  <table class="grid">
+    <thead><tr>
+      <th>Rejected</th><th>Scope</th><th>Checkpoint</th><th>Reason</th><th></th>
+    </tr></thead>
+    <tbody>
+      {% for v in vetoes %}
+      <tr>
+        <td>{{ v.label }}</td>
+        <td>{% if v.scope == 'style_set' %}style set{% else %}exact combination{% endif %}</td>
+        <td>{{ v.checkpoint }}</td>
+        <td>{% if v.reason %}{{ v.reason }}{% else %}<span class="muted-sm">—</span>{% endif %}</td>
+        <td>
+          <button class="small"
+                  hx-post="/rejected/{{ v.id }}/unveto"
+                  hx-target="#rejected-body" hx-swap="innerHTML">
+            Un-veto
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% if body_only %}
+{{ rejected_body(vetoes, removed) }}
+{% else %}
+{% extends "base.html" %}
+{% block title %}Rejected · Style Explorer{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Rejected</h1><span class="spacer"></span>
+  <span class="muted-sm">Vetoed style sets &amp; combinations. Un-veto to bring one back into the running.</span>
+</div>
+<div id="rejected-body">{{ rejected_body(vetoes, removed) }}</div>
+{% endblock %}
+{% endif %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Quick compare · Style Explorer{% endblock %}
+{% block head %}
+<style>
+  .compare-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+  .compare-col { border:1px solid var(--border,#333); border-radius:10px; padding:12px; background:var(--panel,#1c1c20); }
+  .compare-img { width:100%; aspect-ratio:1/1; object-fit:contain; background:#0008; border-radius:8px; display:block; }
+  .compare-noimg { width:100%; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; color:#888; background:#0006; border-radius:8px; }
+  @media (max-width:720px){ .compare-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Quick compare</h1><span class="spacer"></span>
+  <span class="muted-sm">two combinations, head to head</span>
+</div>
+
+{% if flash %}<div class="flash {{ 'ok' if flash_ok else 'err' }}">{{ flash }}</div>{% endif %}
+
+{% if not combo_a or not combo_b %}
+<div class="panel">
+  <p class="muted">Pick two existing combinations to compare (pass <code>?a=ID&amp;b=ID</code>).</p>
+</div>
+{% else %}
+
+{% macro side(combo, resolved, gen) %}
+<div class="compare-col">
+  <div class="lineage-head" style="display:flex; align-items:center; gap:8px">
+    <strong>{{ combo.display_name }}</strong>
+    <span class="spacer grow"></span>
+    <a class="btn small" href="/lineage/{{ combo.id }}">Lineage</a>
+    <button class="small" onclick="navigator.clipboard.writeText(this.dataset.copy)"
+            data-copy="{{ (resolved.style_fragments|join(', ')) if resolved else '' }}">Copy</button>
+  </div>
+  {% if gen and gen.image_path %}
+  <img class="compare-img" src="/media/{{ gen.image_path }}" alt="{{ combo.display_name }}">
+  {% else %}
+  <div class="compare-noimg">no rendered image yet</div>
+  {% endif %}
+  {% if resolved %}
+  <div class="muted-sm" style="margin-top:8px">total style-LoRA weight: {{ '%.2f'|format(resolved.total_style_lora_weight) }}</div>
+  <div class="assembled">{{ resolved.style_fragments|join(', ') }}</div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+<div class="compare-grid">
+  {{ side(combo_a, resolved_a, gen_a) }}
+  {{ side(combo_b, resolved_b, gen_b) }}
+</div>
+
+<div class="panel" style="margin-top:16px">
+  <h3>Judge these head-to-head</h3>
+  <form hx-post="/compare/queue" hx-target="#compare-flash" hx-swap="innerHTML">
+    <input type="hidden" name="a" value="{{ a }}">
+    <input type="hidden" name="b" value="{{ b }}">
+    <div class="row">
+      <label class="field"><span>Checkpoint</span>
+        <select name="checkpoint_id" required>
+          {% for c in checkpoints %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+        </select></label>
+      <label class="field"><span>Subject</span>
+        <select name="subject_id"><option value="0">— none —</option>
+          {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select></label>
+    </div>
+    <button class="primary" type="submit" {% if not checkpoints %}disabled{% endif %}>Queue both</button>
+    {% if not checkpoints %}<span class="muted-sm">Import a checkpoint first.</span>{% endif %}
+  </form>
+  <div id="compare-flash"></div>
+</div>
+{% endif %}
+{% endblock %}

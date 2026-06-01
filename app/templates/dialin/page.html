@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}Weight Dial-In · Style Explorer{% endblock %}
+{% block head %}
+<style>
+  .dial-hero { text-align: center; padding: 26px 20px; }
+  .dial-hero h1 { margin: 0 0 6px; }
+  .dial-hero .lede { font-size: 1.05rem; max-width: 640px; margin: 0 auto 18px; }
+  .dial-bigbtn { font-size: 1.25rem; padding: 16px 30px; border-radius: 12px; }
+  .dial-levels { display: inline-flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 6px 0 0; }
+  .dial-chip { font-variant-numeric: tabular-nums; padding: 4px 12px; border: 1px solid var(--border);
+               border-radius: 999px; background: var(--panel-2, #1b1b1f); }
+  .dial-chip.mid { border-color: var(--accent, #6ea8fe); }
+  .dial-target { display: flex; gap: 10px; justify-content: center; align-items: flex-end; flex-wrap: wrap; margin: 14px 0 4px; }
+  .dial-target .field { min-width: 160px; text-align: left; }
+  .ingredient { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .ingredient h4 { margin: 0 0 6px; }
+  .wtag { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums;
+          padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); margin: 2px 4px 2px 0; font-size: .9rem; }
+  .wtag .k { opacity: .65; font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
+  .wtag.lora { border-color: #c08457; }
+  .wtag.tag  { border-color: #6ea8fe; }
+  .uniform-preview { font-family: var(--mono, ui-monospace, monospace); font-size: .85rem; white-space: pre-wrap;
+                     background: var(--panel-2, #1b1b1f); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .dial-row { align-items: center; }
+  .dial-row .dial-name { min-width: 160px; }
+  .dial-row input[type=range] { flex: 2; }
+  .dial-row input[type=number] { max-width: 90px; flex: 0 0 auto; }
+  .dial-total { font-variant-numeric: tabular-nums; }
+  .dial-head { display: flex; align-items: center; gap: 12px; }
+  .dial-head .spacer { flex: 1; }
+</style>
+{% endblock %}
+{% block content %}
+{% if not combo %}
+<div class="panel">
+  <h1>Weight Dial-In</h1>
+  <p class="muted">That combination could not be found.</p>
+  <a class="btn" href="{{ return_to }}">← Back</a>
+</div>
+{% else %}
+<div class="page-head dial-head">
+  <h1>Dial-In · {{ combo.display_name }}</h1>
+  <span class="spacer"></span>
+  <a class="btn small" href="{{ return_to }}">← Return</a>
+</div>
+
+{# ---- The assumed intent: let the app pick weights and test them all the same ---- #}
+<div class="panel dial-hero">
+  <h1>Find the best weight</h1>
+  <p class="lede muted">
+    I'll render <strong>{{ combo.display_name }}</strong> at a few weights — turning the whole
+    combination up and down <em>together</em> — and let you pick the look you like. Every LoRA
+    <em>and</em> tag is set to the same value at each step.
+  </p>
+
+  <form action="/dialin/{{ combo.id }}/auto-sweep" method="post">
+    <div class="dial-target">
+      <label class="field" title="Which model to render these test images on">
+        <span>Checkpoint</span>
+        <select name="checkpoint_id">
+          {% for c in checkpoints %}
+            <option value="{{ c.id }}" {% if c.id == default_checkpoint_id %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field" title="Optional subject/scene to render the styles onto">
+        <span>Subject</span>
+        <select name="subject_id">
+          <option value="0">— none —</option>
+          {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+
+    <p style="margin:14px 0 2px">
+      <button class="btn primary dial-bigbtn" type="submit" {% if not checkpoints %}disabled{% endif %}>
+        ⚖️ Test weights for me
+      </button>
+    </p>
+    {% if not checkpoints %}
+      <p class="muted-sm">Import a checkpoint first to render test images.</p>
+    {% else %}
+      <p class="muted-sm">I'll test these weights and take you straight to judging:</p>
+      <div class="dial-levels">
+        {% for lv in levels %}
+          <span class="dial-chip {% if lv == sample_level %}mid{% endif %}">{{ '%g' % lv }}</span>
+        {% endfor %}
+      </div>
+      <p class="muted-sm" style="margin-top:10px">
+        <label title="Also render the combination exactly as it's written now, as a baseline to beat">
+          <input type="checkbox" name="include_original" value="true" checked>
+          include the current weights as a baseline
+        </label>
+      </p>
+    {% endif %}
+  </form>
+</div>
+
+{# ---- Make plain that existing weights are recognized ---- #}
+<div class="panel">
+  <h3>Weights I can see in this combination</h3>
+  <p class="muted-sm">LoRAs may come pre-weighted (<code>&lt;lora:Name:0.8&gt;</code>) and tags may be
+    weighted as <code>(tag:0.8)</code>. When I test a weight, I set <em>all</em> of these — and wrap any
+    bare tags — to that one value. <span class="muted">e.g. <code>&lt;lora:MyLora:1&gt; my_lora</code> at
+    0.8 → <code>&lt;lora:MyLora:0.8&gt; (my_lora:0.8)</code>.</span></p>
+
+  {% for ing in ingredients %}
+    <div class="ingredient">
+      <h4>{{ ing.name }}</h4>
+      {% if ing.has_weights %}
+        <div>
+          {% for w in ing.recognized %}
+            <span class="wtag {{ w.kind }}" title="{{ w.kind }} currently weighted {{ '%g' % w.weight }}">
+              <span class="k">{{ w.kind }}</span>{{ w.token }}<strong>{{ '%g' % w.weight }}</strong>
+            </span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted-sm" style="margin:0">No explicit weights — bare tags will be wrapped, e.g. <code>(tag:0.8)</code>.</p>
+      {% endif %}
+    </div>
+  {% endfor %}
+
+  <details style="margin-top:6px">
+    <summary class="muted-sm">Preview the prompt at {{ '%g' % sample_level }} (one of the test weights)</summary>
+    <div class="uniform-preview" style="margin-top:8px">{{ uniform_preview }}</div>
+  </details>
+</div>
+
+{# ---- Everything precise lives here, out of sight until asked for ---- #}
+<details class="panel">
+  <summary><strong>Advanced</strong> <span class="muted-sm">— per-style sliders, normalize, and 1-D sweep</span></summary>
+
+  <div x-data="dialIn()" style="margin-top:12px">
+    <h3>Manual weights</h3>
+    <p class="muted-sm">Adjust each style's weight multiplier independently. The total style-LoRA
+      weight (L1) is shown live — use <strong>Normalize</strong> to bring it to 1.0.</p>
+
+    <form
+      hx-post="/dialin/{{ combo.id }}/preview"
+      hx-target="#dialin-preview" hx-swap="innerHTML">
+      <template x-for="(it, i) in styles" :key="it.style_id">
+        <div class="row dial-row" style="margin-bottom:8px">
+          <span class="dial-name" x-text="it.name"></span>
+          <input type="hidden" name="style_id" :value="it.style_id">
+          <input type="range" min="-2" max="2" step="0.05" x-model.number="it.weight">
+          <input type="number" name="weight" step="0.05" min="-2" max="2" x-model.number="it.weight">
+        </div>
+      </template>
+
+      <div class="row" style="align-items:center; margin-top:10px">
+        <span class="muted-sm dial-total">total style-LoRA weight (L1):
+          <strong x-text="total().toFixed(2)"></strong></span>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <label class="field"><span>Checkpoint (for sweep re-gen)</span>
+          <select name="checkpoint_id">
+            <option value="0">— none —</option>
+            {% for c in checkpoints %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+          </select></label>
+        <label class="field"><span>Subject</span>
+          <select name="subject_id">
+            <option value="0">— none —</option>
+            {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+          </select></label>
+        <label class="field"><span>Seed (matched)</span>
+          <input type="number" name="seed" value="-1"></label>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <button class="primary" type="submit">Regenerate preview</button>
+        <button class="btn" type="button"
+          hx-post="/dialin/{{ combo.id }}/normalize"
+          hx-target="#dialin-preview" hx-swap="innerHTML">Normalize</button>
+      </div>
+    </form>
+
+    <form action="/dialin/{{ combo.id }}/commit" method="post" style="margin-top:8px">
+      <input type="hidden" name="return_to" value="{{ return_to }}">
+      <template x-for="(it, i) in styles" :key="'c'+it.style_id">
+        <span>
+          <input type="hidden" name="style_id" :value="it.style_id">
+          <input type="hidden" name="weight" :value="it.weight">
+        </span>
+      </template>
+      <button class="primary" type="submit">Commit as new variant</button>
+      <span class="muted-sm">Saves a lineage child of “{{ combo.display_name }}”.</span>
+    </form>
+
+    <div style="margin-top:14px">
+      <h3>Preview</h3>
+      <div id="dialin-preview">
+        {% include "dialin/_variants.html" %}
+      </div>
+    </div>
+
+    <div style="margin-top:14px">
+      <h3>Batch sweep (1D)</h3>
+      <p class="muted-sm">Vary one style's weight across a range, matched-seed.
+        Coarse-then-fine: steps are capped at 25.</p>
+      <form hx-post="/dialin/{{ combo.id }}/sweep" hx-target="#dialin-sweep" hx-swap="innerHTML">
+        <div class="row">
+          <label class="field"><span>Sweep style</span>
+            <select name="style_id">
+              {% for s in styles %}<option value="{{ s.style_id }}">{{ s.name }}</option>{% endfor %}
+            </select></label>
+          <label class="field"><span>Start</span>
+            <input type="number" name="start" step="0.05" value="0.0"></label>
+          <label class="field"><span>Stop</span>
+            <input type="number" name="stop" step="0.05" value="1.2"></label>
+          <label class="field"><span>Steps</span>
+            <input type="number" name="steps" min="2" max="25" value="5"></label>
+        </div>
+        <div class="row">
+          <label class="field"><span>Checkpoint</span>
+            <select name="checkpoint_id">
+              {% for c in checkpoints %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+            </select></label>
+          <label class="field"><span>Subject</span>
+            <select name="subject_id">
+              <option value="0">— none —</option>
+              {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+            </select></label>
+          <label class="field"><span>Seed (matched)</span>
+            <input type="number" name="seed" value="-1"></label>
+        </div>
+        <button class="primary" type="submit" {% if not checkpoints %}disabled{% endif %}>Run sweep</button>
+        {% if not checkpoints %}<span class="muted-sm">Import a checkpoint first.</span>{% endif %}
+      </form>
+      <div id="dialin-sweep"></div>
+    </div>
+  </div>
+</details>
+
+<script>
+function dialIn() {
+  return {
+    styles: [
+      {% for s in styles %}{ style_id: {{ s.style_id }}, name: {{ s.name|tojson }}, weight: {{ s.weight }} },
+      {% endfor %}
+    ],
+    total() { return this.styles.reduce((acc, s) => acc + Math.abs(Number(s.weight) || 0), 0); },
+  };
+}
+</script>
+{% endif %}
+{% endblock %}

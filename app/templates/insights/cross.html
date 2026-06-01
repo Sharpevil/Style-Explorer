@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Cross-checkpoint · Style Explorer{% endblock %}
+{% block head %}
+<style>
+  .lens-toggle a { margin-right: .25rem; }
+  .lens-toggle a.active { font-weight: 600; text-decoration: underline; }
+  .cross-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .cross-num.empty { color: var(--muted, #888); }
+  .consistency-bar { display: inline-block; min-width: 2.5rem; }
+  .consistency-bar.tight { color: #3a9d4a; }
+  .consistency-bar.wide { color: #c08a2d; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Cross-checkpoint</h1><span class="spacer"></span>
+  <span class="muted-sm">How each combination's conservative rating holds up across checkpoints.</span>
+</div>
+
+<div class="toolbar lens-toggle">
+  <span class="muted-sm">Lens:</span>
+  <a href="/insights/cross?lens=average" class="{% if lens == 'average' %}active{% endif %}">average</a>
+  <a href="/insights/cross?lens=consistent" class="{% if lens == 'consistent' %}active{% endif %}">consistent</a>
+  <span class="muted-sm">
+    {% if lens == 'consistent' %}sorted by worst-case floor, then tightest spread{% else %}sorted by mean conservative rating{% endif %}
+  </span>
+</div>
+
+{% if not rows %}
+<div class="panel">
+  <p class="muted">No cross-checkpoint data yet — judge some combinations on at least one checkpoint and they'll show up here.</p>
+</div>
+{% else %}
+<div class="panel">
+  <table class="grid">
+    <thead><tr>
+      <th>Rank</th><th>Combination</th>
+      {% for name in checkpoint_names %}<th class="cross-num">{{ name }}</th>{% endfor %}
+      <th class="cross-num">Avg</th><th class="cross-num">Floor</th>
+      <th class="cross-num">Spread</th><th></th>
+    </tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>
+          {{ row.display_name }}
+          {% if row.specialist %}<span class="tag-pill">specialist</span>{% endif %}
+        </td>
+        {% for name in checkpoint_names %}
+          {% if name in row.per_checkpoint %}
+          <td class="cross-num">{{ '%.0f'|format(row.per_checkpoint[name]) }}</td>
+          {% else %}
+          <td class="cross-num empty">·</td>
+          {% endif %}
+        {% endfor %}
+        <td class="cross-num">{{ '%.0f'|format(row.avg) }}</td>
+        <td class="cross-num">{{ '%.0f'|format(row.floor) }}</td>
+        <td class="cross-num">
+          {% if row.n_checkpoints > 1 %}
+          <span class="consistency-bar {% if row.consistency <= 75 %}tight{% else %}wide{% endif %}">±{{ '%.0f'|format(row.consistency) }}</span>
+          {% else %}
+          <span class="muted-sm">1 ckpt</span>
+          {% endif %}
+        </td>
+        <td><button class="small" onclick="navigator.clipboard.writeText(this.dataset.copy)" data-copy="{{ row.display_name }}">Copy</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

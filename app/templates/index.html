@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Style Explorer{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>What do you feel like exploring?</h1>
+  <p class="muted">Discover style combinations that click — generate, react, and watch your taste
+  take shape. Everything stays on your machine.</p>
+</section>
+
+{# A single, friendly "what now?" that adapts to where you are. #}
+{% if counts.checkpoints == 0 %}
+<div class="next-step">👋 First time here? Pull in your models — open
+  <a href="/checkpoints">Checkpoints</a> and click <em>Import</em>, then grab your
+  <a href="/library/loras">LoRAs</a> with <em>Rescan</em>.</div>
+{% elif counts.styles == 0 %}
+<div class="next-step">Now add your styles — paste your whole style block into
+  <a href="/library/styles">Styles</a> in one go; it splits them for you.</div>
+{% elif counts.generations == 0 %}
+<div class="next-step">You're set up. Hit <a href="/judge">Play</a> and press
+  <em>Generate &amp; judge</em>, or <a href="/import">drop in images you've already made</a>.</div>
+{% else %}
+<div class="next-step">{{ counts.generations }} image(s) in play —
+  jump into <a href="/judge">Play</a> to rate them, or see <a href="/rankings">Rankings</a>.</div>
+{% endif %}
+
+<div class="hero-actions">
+  <a class="action-card primary-card" href="/judge"
+     title="Generate fresh combinations and judge them — or just rate what's ready">
+    <span class="ac-title">✨ Play</span>
+    <span class="ac-desc">One click: generate &amp; judge new combinations — or rate what's already
+      ready. The app picks; you just react.</span>
+  </a>
+  <a class="action-card" href="/import"
+     title="Point at a folder of images you already made and rate them right away — nothing is copied">
+    <span class="ac-title">📥 Drop in images</span>
+    <span class="ac-desc">Already have renders? Point at a folder and start rating — read in place.</span>
+  </a>
+  <a class="action-card" href="/rankings"
+     title="See which combinations are winning — tier list + ladder">
+    <span class="ac-title">🏆 Rankings</span>
+    <span class="ac-desc">See what's working — tier list, ladder, and your keepers.</span>
+  </a>
+  <a class="action-card" href="/library/styles"
+     title="Your style library — paste a whole block at once">
+    <span class="ac-title">🎨 Styles</span>
+    <span class="ac-desc">Add or tweak the styles everything is built from.</span>
+  </a>
+</div>
+
+<details class="panel">
+  <summary class="home-cards-summary">Library &amp; setup status</summary>
+  <div class="cards" style="margin-top:14px">
+    <a class="card" href="/checkpoints" title="Models, with their render settings + default prompts"><span class="num">{{ counts.checkpoints }}</span><span class="lbl">Checkpoints</span></a>
+    <a class="card" href="/library/loras" title="Your LoRA registry"><span class="num">{{ counts.loras }}</span><span class="lbl">LoRAs</span></a>
+    <a class="card" href="/library/styles" title="Reusable style fragments"><span class="num">{{ counts.styles }}</span><span class="lbl">Styles</span></a>
+    <a class="card" href="/library/combinations" title="Weighted sets of styles"><span class="num">{{ counts.combinations }}</span><span class="lbl">Combinations</span></a>
+    <a class="card" href="/subjects" title="What to draw — kept separate from style"><span class="num">{{ counts.subjects }}</span><span class="lbl">Subjects</span></a>
+    <a class="card" href="/judge" title="Images available to rate"><span class="num">{{ counts.generations }}</span><span class="lbl">Images</span></a>
+  </div>
+</details>
+{% endblock %}

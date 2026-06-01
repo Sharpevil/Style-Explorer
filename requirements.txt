@@ -1,0 +1,21 @@
+# Style Combination Explorer — runtime dependencies
+# Versions pinned to what was installed at build time (2026-05-31).
+# Stack per design spec §3 / §14: FastAPI single process, SQLite via SQLAlchemy,
+# server-rendered HTML + HTMX + Alpine (vendored locally — fully local, no CDN at runtime).
+
+fastapi==0.136.3
+uvicorn[standard]==0.48.0
+sqlalchemy==2.0.50
+jinja2==3.1.6
+python-multipart==0.0.20
+httpx==0.28.1
+pillow==12.2.0
+pydantic-settings==2.14.1
+
+# Dev/test only (not imported at runtime):
+#   glicko2  — reference implementation used to cross-check our in-house Glicko-2
+#              (the test uses importorskip, so it's optional).
+
+# M4 packaging (windowed Windows .exe + system-tray host):
+pyinstaller==6.20.0
+pystray==0.19.5

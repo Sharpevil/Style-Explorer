@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}LoRAs · Style Explorer{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>LoRA registry</h1>
+  <span class="spacer"></span>
+  <span class="muted-sm">{{ total }} total · {{ n_style }} style · {{ n_slider }} slider/effect</span>
+  <button class="primary" hx-post="/library/loras/scan" hx-target="#loras-table" hx-swap="innerHTML"
+          hx-indicator="#scan-spin">Rescan from Forge</button>
+  <span id="scan-spin" class="htmx-indicator muted-sm">scanning…</span>
+</div>
+
+<div class="toolbar">
+  <input type="search" name="q" value="{{ q }}" placeholder="search name / alias…"
+         hx-get="/library/loras/table" hx-target="#loras-table" hx-swap="innerHTML"
+         hx-trigger="input changed delay:300ms, search" hx-include="[name='kind']">
+  <select name="kind" style="max-width:200px"
+          hx-get="/library/loras/table" hx-target="#loras-table" hx-swap="innerHTML"
+          hx-trigger="change" hx-include="[name='q']">
+    <option value="">all kinds</option>
+    {% for k in kinds %}<option value="{{ k.value }}" {% if kind == k.value %}selected{% endif %}>{{ k.value }}</option>{% endfor %}
+  </select>
+</div>
+
+<div id="loras-table">{% include "library/_loras_table.html" %}</div>
+<p class="muted-sm">Showing up to 200 matches. Default kind is <em>style</em>; flip only the handful of slider/effect LoRAs. Trigger words are optional (they usually already live in your style strings).</p>
+{% endblock %}

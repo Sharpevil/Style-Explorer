@@ -1,0 +1,17 @@
+{% if flash %}<div class="flash ok">{{ flash }}</div>{% endif %}
+{% for s in styles %}
+<div class="list-item">
+  <div class="grow">
+    <strong>{{ s.name }}</strong>
+    {% if s.slots %}<span class="tag-pill">{{ s.slots|length }} slot(s)</span>{% endif %}
+    <div class="mono muted-sm">{{ s.template_text }}</div>
+    {% if s.notes %}<div class="muted-sm">{{ s.notes }}</div>{% endif %}
+  </div>
+  <button class="small" onclick="navigator.clipboard.writeText(this.dataset.copy)"
+          data-copy="{{ s.template_text }}">Copy</button>
+  <button class="small danger" hx-post="/library/styles/{{ s.id }}/delete"
+          hx-target="#styles-list" hx-swap="innerHTML" hx-confirm="Delete '{{ s.name }}'?">Delete</button>
+</div>
+{% else %}
+<p class="muted">No styles yet — paste a block or add one above.</p>
+{% endfor %}

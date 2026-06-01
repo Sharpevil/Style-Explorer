@@ -1,0 +1,27 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local dev config & data (data lives outside the bundle in production; see app/config.py)
+.env
+/data/
+*.db
+*.db-wal
+*.db-shm
+
+# Build artifacts
+/build/
+/dist/
+*.spec.bak
+
+# OS
+Thumbs.db
+.DS_Store

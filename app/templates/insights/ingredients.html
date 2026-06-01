@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Ingredients · Style Explorer{% endblock %}
+{% block head %}
+<style>
+  .ing-num { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Ingredients</h1><span class="spacer"></span>
+  <span class="muted-sm">Which individual styles tend to land in your strongest combinations.</span>
+</div>
+
+<div class="toolbar">
+  <label class="field">Scope
+    <select name="checkpoint_id"
+            onchange="window.location='/insights/ingredients?checkpoint_id='+this.value">
+      <option value="0" {% if checkpoint_id == 0 %}selected{% endif %}>all checkpoints (pooled)</option>
+      {% for cp in checkpoints %}
+      <option value="{{ cp.id }}" {% if cp.id == checkpoint_id %}selected{% endif %}>{{ cp.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+</div>
+
+{% if not rows %}
+<div class="panel">
+  <p class="muted">No ingredient data yet — once combinations are rated for this scope, their styles will be summarized here.</p>
+</div>
+{% else %}
+<div class="panel">
+  <table class="grid">
+    <thead><tr>
+      <th>Style</th>
+      <th class="ing-num">In combos</th>
+      <th class="ing-num">Avg combo rating</th>
+      <th>Best combo</th>
+      <th>Co-occurs with</th>
+    </tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.name }}</td>
+        <td class="ing-num">{{ row.recurrence }}</td>
+        <td class="ing-num">{{ '%.0f'|format(row.avg_combo_conservative) }}</td>
+        <td>{{ row.best_combo }}</td>
+        <td>
+          {% for name in row.co_occurs_with %}<span class="tag-pill">{{ name }}</span>{% endfor %}
+          {% if not row.co_occurs_with %}<span class="muted-sm">—</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

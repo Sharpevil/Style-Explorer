@@ -1,0 +1,40 @@
+{% if flash %}
+<div class="flash {{ 'warn' if flash_warn else 'ok' }}">{{ flash }}</div>
+{% endif %}
+
+{% if sweep_variants is defined and sweep_variants %}
+<div class="muted-sm" style="margin-bottom:6px">
+  Swept <strong>{{ sweep_style }}</strong> · {{ sweep_variants|length }} variants ·
+  seed {{ seed }} (matched). Generations are queued — watch the queue for results.
+</div>
+{% for v in sweep_variants %}
+<div class="list-item">
+  <div class="grow">
+    <strong>{{ sweep_style }} @ {{ '%.3g'|format(v.swept_value) }}</strong>
+    <div class="muted-sm">{{ v.display_name }}</div>
+  </div>
+  <span class="muted-sm">combo #{{ v.combination_id }} · job #{{ v.job_id }}</span>
+</div>
+{% endfor %}
+
+{% elif rows %}
+{% if normalized %}<div class="flash ok">Normalized to total {{ '%.2f'|format(total) }}.</div>{% endif %}
+<div class="muted-sm" style="margin-bottom:6px">
+  total style-LoRA weight (L1): <strong>{{ '%.2f'|format(total) }}</strong>
+</div>
+{% for r in rows %}
+<div class="list-item">
+  <div class="grow">
+    <strong>{{ r.name }} @ {{ '%.3g'|format(r.weight) }}</strong>
+    <div class="assembled">{{ r.fragment }}</div>
+  </div>
+</div>
+{% endfor %}
+{% if normalized %}
+<p class="muted-sm">Normalized weights aren't applied to the sliders above
+  automatically — re-enter them or commit from here if you like the result.</p>
+{% endif %}
+
+{% else %}
+<p class="muted">Adjust weights and hit <strong>Regenerate preview</strong> to see the rendered fragments.</p>
+{% endif %}

@@ -1,0 +1,19 @@
+{% if flash %}<div class="flash {{ 'ok' if flash_ok else 'warn' }}">{{ flash }}</div>{% endif %}
+<table class="grid">
+  <thead><tr><th>Name</th><th>Family</th><th>Sampler / sched</th><th>Steps / CFG</th><th>Base size</th><th>Hires</th><th>Forge</th></tr></thead>
+  <tbody>
+    {% for cp in checkpoints %}
+    <tr>
+      <td><a href="/checkpoints/{{ cp.id }}" class="mono">{{ cp.name }}</a></td>
+      <td>{{ cp.base_family or '—' }}</td>
+      <td>{{ cp.sampler or '—' }}{% if cp.scheduler %} · {{ cp.scheduler }}{% endif %}</td>
+      <td>{{ cp.steps or '—' }} / {{ cp.cfg_scale or '—' }}</td>
+      <td>{{ cp.base_width or '?' }}×{{ cp.base_height or '?' }}</td>
+      <td>{% if cp.hires_fix and cp.hires_fix.get('enabled') %}<span class="tag-pill kind-style">on</span>{% else %}<span class="tag-pill">off</span>{% endif %}</td>
+      <td>{% if cp.extra_params and cp.extra_params.get('forge_title') %}✓{% else %}<span class="muted-sm">—</span>{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7"><span class="muted">No checkpoints yet — click “Import from extension”.</span></td></tr>
+    {% endfor %}
+  </tbody>
+</table>

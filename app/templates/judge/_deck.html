@@ -1,0 +1,212 @@
+{% if flash %}<div class="flash ok" style="margin-bottom:12px">{{ flash }}</div>{% endif %}
+
+{# checkpoint_id=0 on switch: re-resolve to the best checkpoint for the chosen source,
+   since generated vs imported pools may live on different checkpoints. #}
+{% macro source_toggle(source, checkpoint_id, mode, counts) %}
+<div class="mode-toggle source-toggle" title="Choose which pool to judge — images you generated in the app, or images you imported">
+  <button type="button" class="seg {{ 'on' if source == 'generated' else '' }}"
+          hx-get="/judge/next?checkpoint_id=0&mode={{ mode }}&source=generated" hx-target="#deck" hx-swap="innerHTML"
+          title="Judge images generated inside the app">✨ Generated <span class="seg-count">{{ counts.get('generated', 0) }}</span></button>
+  <button type="button" class="seg {{ 'on' if source == 'imported' else '' }}"
+          hx-get="/judge/next?checkpoint_id=0&mode={{ mode }}&source=imported" hx-target="#deck" hx-swap="innerHTML"
+          title="Judge images you imported (drop-in)">📥 Imported <span class="seg-count">{{ counts.get('imported', 0) }}</span></button>
+</div>
+{% endmacro %}
+
+{% macro mode_toggle(mode, checkpoint_id, source) %}
+<div class="mode-toggle">
+  <button type="button" class="seg {{ 'on' if mode == 'compare' else '' }}"
+          hx-get="/judge/next?checkpoint_id={{ checkpoint_id }}&mode=compare&source={{ source }}" hx-target="#deck" hx-swap="innerHTML"
+          title="Compare two images head-to-head — pick the better one (A / B)">⚖ Compare</button>
+  <button type="button" class="seg {{ 'on' if mode == 'rate' else '' }}"
+          hx-get="/judge/next?checkpoint_id={{ checkpoint_id }}&mode=rate&source={{ source }}" hx-target="#deck" hx-swap="innerHTML"
+          title="Rate one image at a time with 1–5 stars">★ Rate one-by-one</button>
+</div>
+{% endmacro %}
+
+{% macro toggles(source, mode, checkpoint_id, counts) %}
+<div class="toggles-row">
+  {{ source_toggle(source, checkpoint_id, mode, counts) }}
+  {{ mode_toggle(mode, checkpoint_id, source) }}
+</div>
+{% endmacro %}
+
+{% macro action_bar(gen, checkpoint_id, mode, source, partner_id=0) %}
+<div class="judge-actionbar">
+  <button type="button" class="ab" title="Show the recipe (prompt + seed)" @click.stop="recipe = !recipe">👁</button>
+  <button type="button" class="ab" title="Re-roll — remove this image and regenerate it with a new seed; waits and replaces it here"
+          hx-post="/judge/reroll" hx-target="#deck" hx-swap="innerHTML"
+          hx-vals='{"gen_id": {{ gen.id }}, "checkpoint_id": {{ checkpoint_id }}, "partner_gen_id": {{ partner_id }}, "mode": "{{ mode }}", "source": "{{ source }}"}'>🎲</button>
+  <button type="button" class="ab" title="Remove this image from the pool (don't show it again)"
+          hx-post="/judge/hide" hx-target="#deck" hx-swap="innerHTML"
+          hx-vals='{"gen_id": {{ gen.id }}, "checkpoint_id": {{ checkpoint_id }}, "mode": "{{ mode }}", "source": "{{ source }}"}'>🗑</button>
+  <button type="button" class="ab" title="Keep this image — bookmark it to the Keepers gallery"
+          hx-post="/judge/keeper" hx-target="#deck" hx-swap="innerHTML"
+          hx-vals='{"gen_id": {{ gen.id }}, "checkpoint_id": {{ checkpoint_id }}, "mode": "{{ mode }}", "source": "{{ source }}"}'>{% if gen.is_keeper %}⭐{% else %}☆{% endif %}</button>
+  {% if gen.combination_id %}
+  <a class="ab" title="Dial in this combination's style weights" href="/dialin/{{ gen.combination_id }}?return_to=/judge">🎛</a>
+  <button type="button" class="ab danger" title="Veto this style set — never show this combination again on this checkpoint"
+          hx-post="/judge/veto" hx-target="#deck" hx-swap="innerHTML" hx-confirm="Veto this whole style set?"
+          hx-vals='{"combination_id": {{ gen.combination_id }}, "checkpoint_id": {{ checkpoint_id }}, "mode": "{{ mode }}", "source": "{{ source }}"}'>🚫</button>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro recipe(gen, combo) %}
+<div class="judge-recipe" x-show="recipe" x-cloak>
+  <strong>{% if combo %}{{ combo.display_name }}{% else %}(no combination — imported image){% endif %}</strong>
+  <div class="mono muted-sm">{{ gen.full_positive }}</div>
+  <div class="muted-sm">seed {{ gen.seed if gen.seed is not none else '—' }}</div>
+</div>
+{% endmacro %}
+
+{% macro play_bar(status) %}
+<div class="play-bar">
+  <a class="queue-status" href="/queue" title="See &amp; manage the render queue — reorder/cancel jobs"><span class="dot">●</span>
+    {{ status.running }} baking · {{ status.queued }} queued · {{ status.ready_images }} ready</a>
+  <span class="spacer"></span>
+  <button class="btn small" hx-post="/judge/generate" hx-target="#deck" hx-swap="innerHTML"
+          title="Queue more fresh combinations to judge">✨ Generate more</button>
+  <a class="btn small" href="/explore" title="Full control over what to generate">⚙ More control</a>
+</div>
+{% endmacro %}
+
+{% if rerolling %}
+<div class="judge-arena reroll-arena">
+  {% if partner %}
+  <div class="judge-side">
+    <img class="judge-img" src="/img/{{ partner.id }}" alt="kept image">
+    <span class="pick-key">keeping this one</span>
+  </div>
+  {% endif %}
+  <div class="judge-side reroll-baking"
+       hx-get="/judge/reroll/status?job_id={{ job_id }}&partner_gen_id={{ partner.id if partner else 0 }}&checkpoint_id={{ checkpoint_id }}&mode={{ mode }}&source={{ source }}"
+       hx-trigger="load delay:3s" hx-target="#deck" hx-swap="innerHTML">
+    <div class="reroll-baking-inner">
+      <div class="spin">🎲</div>
+      <h3>Re-rolling…</h3>
+      <p class="muted">Baking a fresh draw with a new seed (~20–60s). It'll replace the old image right here.</p>
+    </div>
+  </div>
+</div>
+<div class="judge-controls">
+  <button type="button" class="btn" data-key="s"
+          hx-get="/judge/next?checkpoint_id={{ checkpoint_id }}&mode={{ mode }}&source={{ source }}"
+          hx-target="#deck" hx-swap="innerHTML"
+          title="Don't wait — judge other images now; this re-roll keeps baking and joins the pool when it's ready">
+    Skip waiting — judge something else&nbsp;→
+  </button>
+</div>
+<div class="kbd-hint">S = skip waiting · the re-roll keeps baking in the background either way.</div>
+{{ play_bar(status) }}
+
+{% elif judgement.mode == 'pair' %}
+{{ toggles(source, mode, checkpoint_id, source_counts) }}
+<div class="judge-arena">
+  {% for side, gen in [('a', judgement.a), ('b', judgement.b)] %}
+  {% set combo = combos.get(gen.id) %}
+  {% set partner_id = judgement.b.id if side == 'a' else judgement.a.id %}
+  <div class="judge-side" x-data="{ recipe: false }">
+    <button class="judge-img-pick" data-key="{{ side }}" title="Pick {{ side|upper }} as the better image"
+            hx-post="/judge/vote" hx-target="#deck" hx-swap="innerHTML"
+            hx-vals='{"gen_a_id": {{ judgement.a.id }}, "gen_b_id": {{ judgement.b.id }}, "winner": "{{ side }}", "checkpoint_id": {{ checkpoint_id }}, "mode": "{{ mode }}", "source": "{{ source }}"}'>
+      <img class="judge-img" src="/img/{{ gen.id }}" alt="candidate {{ side|upper }}">
+    </button>
+    <span class="pick-key">{{ side|upper }}</span>
+    {{ action_bar(gen, checkpoint_id, mode, source, partner_id) }}
+    {{ recipe(gen, combo) }}
+  </div>
+  {% endfor %}
+</div>
+<div class="judge-controls">
+  <button type="button" data-key="t" hx-post="/judge/vote" hx-target="#deck" hx-swap="innerHTML"
+          hx-vals='{"gen_a_id": {{ judgement.a.id }}, "gen_b_id": {{ judgement.b.id }}, "winner": "tie", "checkpoint_id": {{ checkpoint_id }}, "mode": "{{ mode }}", "source": "{{ source }}"}'>Tie (T)</button>
+  <button type="button" data-key="s" hx-post="/judge/vote" hx-target="#deck" hx-swap="innerHTML"
+          hx-vals='{"gen_a_id": {{ judgement.a.id }}, "gen_b_id": {{ judgement.b.id }}, "winner": "skip", "checkpoint_id": {{ checkpoint_id }}, "mode": "{{ mode }}", "source": "{{ source }}"}'>Skip (S)</button>
+  <button type="button" data-key="z" hx-post="/judge/undo" hx-target="#deck" hx-swap="innerHTML"
+          hx-vals='{"checkpoint_id": {{ checkpoint_id }}, "mode": "{{ mode }}", "source": "{{ source }}"}'>Undo (Z)</button>
+</div>
+<div class="kbd-hint">A / B pick · T tie · S skip · Z undo · the bar under each image: reveal · re-roll · remove · keep · dial-in · veto</div>
+{{ play_bar(status) }}
+
+{% elif judgement.mode == 'star' %}
+{% set gen = judgement.single %}
+{% set combo = combos.get(gen.id) %}
+{{ toggles(source, mode, checkpoint_id, source_counts) }}
+<div class="judge-single" x-data="{ recipe: false }">
+  <p class="muted-sm">Rate this image, then the next one appears.</p>
+  <div class="judge-single-img">
+    <img class="judge-img" src="/img/{{ gen.id }}" alt="image to rate">
+    {{ action_bar(gen, checkpoint_id, mode, source) }}
+  </div>
+  <div class="star-row">
+    {% for n in range(1, 6) %}
+    <button type="button" data-key="{{ n }}" title="{{ n }} star{{ 's' if n > 1 else '' }}"
+            hx-post="/judge/star" hx-target="#deck" hx-swap="innerHTML"
+            hx-vals='{"gen_id": {{ gen.id }}, "stars": {{ n }}, "checkpoint_id": {{ checkpoint_id }}, "mode": "{{ mode }}", "source": "{{ source }}"}'>{{ '★' * n }}</button>
+    {% endfor %}
+  </div>
+  {{ recipe(gen, combo) }}
+  <div class="kbd-hint">1–5 rate · Z undo</div>
+  <button type="button" data-key="z" class="btn small" hx-post="/judge/undo" hx-target="#deck" hx-swap="innerHTML"
+          hx-vals='{"checkpoint_id": {{ checkpoint_id }}, "mode": "{{ mode }}", "source": "{{ source }}"}'>Undo (Z)</button>
+</div>
+{{ play_bar(status) }}
+
+{% elif needs_setup %}
+<div class="judge-empty">
+  <h2>Let's get you set up</h2>
+  {% if no_checkpoints %}<p>First, import your models on <a href="/checkpoints">Checkpoints</a>.</p>{% endif %}
+  {% if no_styles %}<p>{% if no_checkpoints %}Then{% else %}First{% endif %} paste your style block on <a href="/library/styles">Styles</a> — one big paste, it splits them for you.</p>{% endif %}
+  <p class="muted">Already have renders? <a href="/import">Drop in a folder of images</a> and start rating right now — no setup needed.</p>
+</div>
+
+{% elif baking %}
+<div class="judge-empty"
+     hx-get="/judge/next?checkpoint_id={{ checkpoint_id }}&mode={{ mode }}&source={{ source }}" hx-trigger="load delay:3s"
+     hx-target="#deck" hx-swap="innerHTML">
+  <h2>✨ Baking your images…</h2>
+  <p class="muted">{{ status.running }} rendering · {{ status.queued }} queued. They'll appear here as
+  they finish — hires-fix takes ~20–60s each. Sit tight.</p>
+  <div class="kbd-hint">This updates itself every few seconds.</div>
+</div>
+
+{% else %}
+{# Nothing ready for this source. If the OTHER source has images, offer the switch. #}
+{% set other = 'imported' if source == 'generated' else 'generated' %}
+{% if source_counts and source_counts.get(other, 0) > 0 %}
+<div class="toggles-row" style="justify-content:center">{{ source_toggle(source, checkpoint_id, mode, source_counts) }}</div>
+<p class="muted" style="text-align:center">No {{ source }} images ready — but you have {{ source_counts.get(other, 0) }} {{ other }} to judge. Switch above ↑</p>
+{% endif %}
+<div class="judge-landing">
+  <button class="btn primary play-big" hx-post="/judge/generate" hx-target="#deck" hx-swap="innerHTML">✨ Generate &amp; judge</button>
+  <p class="muted">Auto-picks a checkpoint, styles, and a subject. Uses your subject/checkpoint size &amp; hi-res defaults. Just react to what comes out.</p>
+  <p><a class="btn" href="/import">📥 Or drop in images you already made</a></p>
+
+  <details class="play-customize">
+    <summary class="muted-sm">⚙ Choose what to generate</summary>
+    <form hx-post="/judge/generate" hx-target="#deck" hx-swap="innerHTML" style="margin-top:12px">
+      <div class="row">
+        <label class="field"><span>Checkpoint</span>
+          <select name="checkpoint_id"><option value="0">Auto-pick</option>
+            {% for c in checkpoints %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Subject</span>
+          <select name="subject_id"><option value="0">Any / none</option>
+            {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Mix size</span>
+          <select name="mix_size"><option>1-3</option><option>1</option><option>2</option><option>3</option><option>2-3</option></select></label>
+      </div>
+      <div class="row">
+        <label class="field" style="max-width:150px" title="Blank = use the subject's size, else the checkpoint's">
+          <span>Width</span><input type="number" name="width" min="64" step="8" placeholder="auto"></label>
+        <label class="field" style="max-width:150px" title="Blank = use the subject's size, else the checkpoint's">
+          <span>Height</span><input type="number" name="height" min="64" step="8" placeholder="auto"></label>
+        <label class="field" style="max-width:190px" title="Auto = use the subject's hi-res preference, else the checkpoint's">
+          <span>Hi-res fix</span>
+          <select name="hires"><option value="">Auto (subject/checkpoint)</option><option value="true">On</option><option value="false">Off</option></select></label>
+      </div>
+      <button class="btn primary" type="submit">Generate these</button>
+    </form>
+  </details>
+</div>
+{% endif %}

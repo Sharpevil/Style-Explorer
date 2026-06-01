@@ -1,0 +1,20 @@
+{% if flash %}<div class="flash ok">{{ flash }}</div>{% endif %}
+{% for c in combinations %}
+{% set r = resolved.get(c.id) %}
+<div class="list-item">
+  <div class="grow">
+    <strong>{{ c.display_name }}</strong>
+    {% if r %}
+    <div class="muted-sm">total style-LoRA weight: {{ '%.2f'|format(r.total_style_lora_weight) }}</div>
+    <div class="assembled">{{ r.style_fragments|join(', ') }}</div>
+    {% endif %}
+    {% if c.notes %}<div class="muted-sm">{{ c.notes }}</div>{% endif %}
+  </div>
+  <a class="btn small" href="/dialin/{{ c.id }}?return_to=/library/combinations">Dial in</a>
+  <a class="btn small" href="/lineage/{{ c.id }}">Lineage</a>
+  <button class="small" onclick="navigator.clipboard.writeText(this.dataset.copy)"
+          data-copy="{{ (r.style_fragments|join(', ')) if r else '' }}">Copy</button>
+</div>
+{% else %}
+<p class="muted">No combinations yet — build one above.</p>
+{% endfor %}

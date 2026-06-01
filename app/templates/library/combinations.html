@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Combinations · Style Explorer{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Combinations</h1><span class="spacer"></span><span class="muted-sm">{{ total }} combinations</span></div>
+
+<div class="panel" x-data="comboBuilder()">
+  <h3>Build a combination</h3>
+  {% if all_styles %}
+  <div class="row" style="align-items:center">
+    <select x-ref="picker">
+      <option value="">— pick a style to add —</option>
+      {% for s in all_styles %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+    </select>
+    <button type="button" @click="add()">Add</button>
+  </div>
+  <form hx-post="/library/combinations" hx-target="#combinations-list" hx-swap="innerHTML" style="margin-top:10px">
+    <template x-for="(it, i) in chosen" :key="it.id">
+      <div class="row" style="align-items:center; margin-bottom:6px">
+        <span class="grow" x-text="it.name"></span>
+        <input type="hidden" name="style_id" :value="it.id">
+        <input type="number" step="0.05" name="weight" x-model="it.weight" style="max-width:100px" title="per-style weight multiplier">
+        <button type="button" class="small danger" @click="remove(i)">×</button>
+      </div>
+    </template>
+    <p class="muted-sm" x-show="chosen.length===0">No styles chosen yet.</p>
+    <label class="field"><span>Name override (optional — auto-named otherwise)</span><input type="text" name="name_override"></label>
+    <button class="primary" type="submit" :disabled="chosen.length===0">Build combination</button>
+  </form>
+  {% else %}
+  <p class="muted">Add some styles first (Styles tab), then come back to combine them.</p>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h3>Preview assembled prompt</h3>
+  <p class="muted-sm">checkpoint default prompt + resolved combination + subject (design §2).</p>
+  <form hx-post="/library/assemble" hx-target="#assemble-result" hx-swap="innerHTML">
+    <div class="row">
+      <label class="field"><span>Checkpoint</span>
+        <select name="checkpoint_id">{% for c in checkpoints %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Combination</span>
+        <select name="combination_id"><option value="0">— none —</option>{% for c in combinations %}<option value="{{ c.id }}">{{ c.display_name }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Subject</span>
+        <select name="subject_id"><option value="0">— none —</option>{% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></label>
+    </div>
+    <button class="primary" type="submit" {% if not checkpoints %}disabled{% endif %}>Preview prompt</button>
+    {% if not checkpoints %}<span class="muted-sm">Import checkpoints first.</span>{% endif %}
+  </form>
+  <div id="assemble-result"></div>
+</div>
+
+<div id="combinations-list">{% include "library/_combinations_list.html" %}</div>
+
+<script>
+function comboBuilder() {
+  return {
+    chosen: [],
+    add() {
+      const sel = this.$refs.picker, id = sel.value;
+      if (!id || this.chosen.find(c => c.id === id)) return;
+      this.chosen.push({ id, name: sel.options[sel.selectedIndex].text, weight: 1.0 });
+      sel.value = "";
+    },
+    remove(i) { this.chosen.splice(i, 1); },
+  };
+}
+</script>
+{% endblock %}

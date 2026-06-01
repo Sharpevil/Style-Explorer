@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Subjects · Style Explorer{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Subjects &amp; categories</h1><span class="spacer"></span><span class="muted-sm">{{ total }} subjects</span></div>
+<p class="muted-sm">Subjects are image <em>content</em> (kept separate from style), tagged with a content category. The default “everything else” always exists.</p>
+
+<div class="panel">
+  <h3>Add a subject</h3>
+  <form hx-post="/subjects" hx-target="#subjects-body" hx-swap="innerHTML">
+    <div class="row">
+      <label class="field"><span>Name</span><input type="text" name="name" placeholder="soft forest portrait"></label>
+      <label class="field"><span>Category</span>
+        <select name="content_category_id">{% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></label>
+    </div>
+    <label class="field"><span>Positive content</span><textarea name="positive_content" placeholder="1girl, standing, forest, soft light"></textarea></label>
+    <label class="field"><span>Negative content (optional)</span><textarea name="negative_content"></textarea></label>
+    <div class="row">
+      <label class="field" style="max-width:120px" title="Preferred width — used when generating with this subject (blank = use the checkpoint's default)">
+        <span>Width</span><input type="number" name="width" min="64" step="8" placeholder="auto"></label>
+      <label class="field" style="max-width:120px" title="Preferred height (blank = use the checkpoint's default)">
+        <span>Height</span><input type="number" name="height" min="64" step="8" placeholder="auto"></label>
+      <label class="field" style="max-width:160px" title="Hi-res fix preference for this subject (Auto = use the checkpoint's default)">
+        <span>Hi-res fix</span>
+        <select name="hires"><option value="">Auto (checkpoint)</option><option value="true">On</option><option value="false">Off</option></select></label>
+    </div>
+    <button class="primary" type="submit">Add subject</button>
+  </form>
+</div>
+
+<div class="panel">
+  <h3>Add a category</h3>
+  <form hx-post="/subjects/categories" hx-target="#subjects-body" hx-swap="innerHTML" class="row" style="align-items:center">
+    <input type="text" name="name" placeholder="soft portrait / wide shot / action" class="grow">
+    <button type="submit">Add category</button>
+  </form>
+</div>
+
+<div id="subjects-body">{% include "subjects/_body.html" %}</div>
+{% endblock %}

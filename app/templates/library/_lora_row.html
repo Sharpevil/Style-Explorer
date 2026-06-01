@@ -1,0 +1,16 @@
+<tr id="lora-{{ lora.id }}">
+  <td class="mono">{{ lora.name }}
+    {% if lora.alias and lora.alias != lora.name %}<div class="muted-sm">alias: {{ lora.alias }}</div>{% endif %}
+  </td>
+  <td>
+    <select name="kind" class="small" style="min-width:120px">
+      {% for k in kinds %}<option value="{{ k.value }}" {% if lora.kind == k %}selected{% endif %}>{{ k.value }}</option>{% endfor %}
+    </select>
+  </td>
+  <td><input type="text" name="trigger_words" value="{{ lora.trigger_words or '' }}" placeholder="optional"></td>
+  <td><input type="number" step="0.05" name="default_weight" value="{{ lora.default_weight }}" style="width:80px"></td>
+  <td>
+    <button class="small" hx-post="/library/loras/{{ lora.id }}" hx-include="closest tr"
+            hx-target="closest tr" hx-swap="outerHTML">{% if saved %}Saved ✓{% else %}Save{% endif %}</button>
+  </td>
+</tr>

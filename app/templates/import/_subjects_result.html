@@ -1,0 +1,21 @@
+{% if flash %}<div class="flash {{ 'ok' if flash_ok else 'warn' }}">{{ flash }}</div>{% endif %}
+{% if subjects %}
+<div class="panel">
+  <div class="row" style="align-items:center">
+    <h3 class="grow" style="margin:0">Created {{ subjects|length }} subject(s)</h3>
+    <a class="btn" href="/subjects">View subjects →</a>
+  </div>
+  <div class="preview-list">
+    {% for s in subjects %}
+    <div class="list-item">
+      <div class="grow">
+        <strong>{{ s.name }}</strong>
+        {% if s.regional %}<span class="tag-pill kind-style" title="{{ s.regional.summary }}">🧩 Regional Prompter</span>{% endif %}
+        {% if '{' in s.positive_content %}<span class="tag-pill" title="{a|b|c} resolves per render">🎲 dynamic</span>{% endif %}
+        <div class="mono muted-sm">{{ s.positive_content[:180] }}{% if s.positive_content|length > 180 %}…{% endif %}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}

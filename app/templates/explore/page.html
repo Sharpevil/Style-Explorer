@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Explore · Style Explorer{% endblock %}
+{% block head %}
+<style>
+  .explore-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .explore-grid .field { margin:0 0 10px; }
+  .explore-grid select[multiple] { min-height:140px; }
+  .explore-hint { margin-top:2px; }
+  @media (max-width: 720px) { .explore-grid { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Explore</h1><span class="spacer"></span>
+  <span class="muted-sm">bandit explore/exploit over styles (design §8)</span></div>
+
+{% if not checkpoints %}
+<div class="panel">
+  <p>No checkpoints yet.</p>
+  <p class="muted-sm">Import checkpoints first, then come back to let Explore propose combinations.</p>
+</div>
+{% elif not all_styles %}
+<div class="panel">
+  <p>No styles yet.</p>
+  <p class="muted-sm">Add some styles (Styles tab) so Explore has ingredients to combine.</p>
+</div>
+{% else %}
+
+<div class="panel">
+  <h3>Propose &amp; queue combinations</h3>
+  <p class="muted-sm">Biases toward styles that have been winning, while mixing in wildcards so
+    promising-but-untested styles get a shot.</p>
+  <form hx-post="/explore/queue" hx-target="#explore-result" hx-swap="innerHTML">
+    <div class="explore-grid">
+      <label class="field"><span>Checkpoint</span>
+        <select name="checkpoint_id">
+          {% for c in checkpoints %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+        </select></label>
+
+      <label class="field"><span>Mix size</span>
+        <select name="mix_size">
+          {% for m in mix_options %}<option value="{{ m }}" {% if m == "2" %}selected{% endif %}>{{ m }}</option>{% endfor %}
+        </select></label>
+
+      <label class="field"><span>Subject <span class="muted-sm">(optional)</span></span>
+        <select name="subject_id">
+          <option value="0">— none —</option>
+          {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select></label>
+
+      <label class="field"><span>How many to propose</span>
+        <input type="number" name="n" value="8" min="1" max="32" step="1"></label>
+
+      <label class="field"><span>Width <span class="muted-sm">(blank = subject/checkpoint default)</span></span>
+        <input type="number" name="width" min="64" step="8" placeholder="auto"></label>
+
+      <label class="field"><span>Height <span class="muted-sm">(blank = subject/checkpoint default)</span></span>
+        <input type="number" name="height" min="64" step="8" placeholder="auto"></label>
+
+      <label class="field"><span>Hi-res fix</span>
+        <select name="hires">
+          <option value="">Auto (subject/checkpoint default)</option>
+          <option value="true">On</option>
+          <option value="false">Off</option>
+        </select></label>
+
+      <label class="field"><span>Constrain pool <span class="muted-sm">(optional — empty = all styles)</span></span>
+        <select name="pool_style_id" multiple size="6">
+          {% for s in all_styles %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select></label>
+
+      <label class="field"><span>Pin styles <span class="muted-sm">(optional — always included)</span></span>
+        <select name="pinned_style_id" multiple size="6">
+          {% for s in all_styles %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+        </select></label>
+    </div>
+    <button class="primary" type="submit">Explore (propose + queue)</button>
+  </form>
+</div>
+
+<div id="explore-result"></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Rankings · Style Explorer{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Rankings</h1><span class="spacer"></span>
+  <span class="muted-sm">{% if checkpoint_id %}One checkpoint{% else %}Pooled across all checkpoints{% endif %} · tier list + ladder.</span>
+</div>
+
+{% if not checkpoints %}
+<div class="panel">
+  <p class="muted">No checkpoints yet — import one on the Checkpoints tab to start ranking.</p>
+</div>
+{% else %}
+<div class="toolbar">
+  <input type="hidden" name="checkpoint_id" value="{{ checkpoint_id }}">
+  <label class="field">Scope
+    <select name="checkpoint_id_nav"
+            onchange="window.location='/rankings?checkpoint_id='+this.value">
+      <option value="0" {% if not checkpoint_id %}selected{% endif %}>All checkpoints</option>
+      {% for cp in checkpoints %}
+      <option value="{{ cp.id }}" {% if cp.id == checkpoint_id %}selected{% endif %}>{{ cp.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="field">Star seeding
+    <select name="include_stars"
+            hx-get="/rankings/ladder" hx-target="#ladder" hx-swap="innerHTML"
+            hx-trigger="change" hx-include="closest .toolbar">
+      <option value="true" {% if include_stars %}selected{% endif %}>include stars</option>
+      <option value="false" {% if not include_stars %}selected{% endif %}>matches only</option>
+    </select>
+  </label>
+  <div class="row">
+    <span class="muted-sm">Categories:</span>
+    {% for c in categories %}
+    <label class="field">
+      <input type="checkbox" name="category_id" value="{{ c.id }}"
+             hx-get="/rankings/ladder" hx-target="#ladder" hx-swap="innerHTML"
+             hx-trigger="change" hx-include="closest .toolbar">
+      {{ c.name }}
+    </label>
+    {% endfor %}
+  </div>
+</div>
+
+<div id="ladder">{% include "rankings/_ladder.html" %}</div>
+{% endif %}
+{% endblock %}

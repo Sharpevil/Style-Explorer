@@ -1,0 +1,11 @@
+{% if candidates %}
+<form hx-post="/library/styles/commit" hx-target="#styles-list" hx-swap="innerHTML" style="margin-top:12px">
+  <p class="muted-sm">{{ candidates|length }} styles parsed. Edit a line or clear it to drop a bad split, then commit.</p>
+  <ul class="preview-list">
+    {% for c in candidates %}<li><input type="text" name="style_text" value="{{ c }}"></li>{% endfor %}
+  </ul>
+  <button class="primary" type="submit">Commit {{ candidates|length }} styles</button>
+</form>
+{% else %}
+<p class="muted">Nothing to split — paste a <code>{a|b|c}</code> block above.</p>
+{% endif %}

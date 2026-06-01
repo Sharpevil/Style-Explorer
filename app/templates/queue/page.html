@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Queue · Style Explorer{% endblock %}
+{% block head %}
+<style>
+  .q-section { margin-bottom: 18px; }
+  .q-row { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--border);
+           border-radius: 9px; margin-bottom: 7px; }
+  .q-row.running { border-color: var(--accent, #6ea8fe); background: rgba(110,168,254,.07); }
+  .q-pos { min-width: 2em; text-align: center; font-variant-numeric: tabular-nums; opacity: .6; font-weight: 700; }
+  .q-main { flex: 1; min-width: 0; }
+  .q-main .q-summary { font-weight: 600; }
+  .q-main .q-meta { font-size: .85rem; opacity: .7; }
+  .q-badge { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; padding: 2px 9px; border-radius: 999px;
+             border: 1px solid var(--border); white-space: nowrap; }
+  .q-badge.reroll { border-color: #e0a458; color: #e0a458; }
+  .q-badge.requested { border-color: #6ea8fe; color: #6ea8fe; }
+  .q-badge.auto { opacity: .65; }
+  .q-spin { animation: qspin 1.4s linear infinite; display: inline-block; }
+  @keyframes qspin { to { transform: rotate(360deg); } }
+  .q-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 14px; }
+  .q-controls .spacer { flex: 1; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Queue</h1><span class="spacer"></span>
+  <a class="btn small" href="/judge">← Back to Play</a></div>
+<p class="muted-sm">What's waiting to render, in the order it'll run. <strong>Re-rolls</strong> jump to the
+  front; <strong>requested</strong> batches (Dial-In, Explore, Compare) run before <strong>auto-queued</strong>
+  background fill. Only the job currently rendering can't be cancelled.</p>
+
+<div id="queue-list" hx-get="/queue/list" hx-trigger="load, every 4s" hx-swap="innerHTML">
+  {% include "queue/_list.html" %}
+</div>
+{% endblock %}

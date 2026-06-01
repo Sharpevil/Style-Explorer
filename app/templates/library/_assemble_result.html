@@ -1,0 +1,13 @@
+{% if res %}
+<div class="muted-sm" style="margin-top:10px">
+  Checkpoint: <strong>{{ res.checkpoint_name }}</strong> · total style-LoRA weight: {{ '%.2f'|format(res.total_style_lora_weight) }}
+</div>
+<div class="muted-sm" style="margin-top:8px">Positive</div>
+<div class="assembled">{{ res.prompt.positive }}</div>
+<div class="muted-sm" style="margin-top:8px">Negative</div>
+<div class="assembled">{{ res.prompt.negative or '(empty)' }}</div>
+<button class="small" style="margin-top:8px" onclick="navigator.clipboard.writeText(this.dataset.copy)"
+        data-copy="{{ res.prompt.positive }}">Copy positive</button>
+{% else %}
+<p class="muted">Couldn't assemble — pick a valid checkpoint.</p>
+{% endif %}

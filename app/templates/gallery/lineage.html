@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Lineage · Style Explorer{% endblock %}
+{% block head %}
+<style>
+  .lineage-tree, .lineage-tree ul { list-style:none; margin:0; padding:0; }
+  .lineage-tree ul { margin-left:22px; border-left:2px solid var(--border,#333); padding-left:16px; }
+  .lineage-node { margin:10px 0; }
+  .lineage-card { border:1px solid var(--border,#333); border-radius:10px; padding:10px 12px; background:var(--panel,#1c1c20); }
+  .lineage-card.is-current { border-color:#6ea8fe; box-shadow:0 0 0 1px #6ea8fe55; }
+  .lineage-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .lineage-actions { display:flex; gap:6px; flex-wrap:wrap; }
+  .lineage-diff { margin-top:6px; display:flex; gap:5px; flex-wrap:wrap; align-items:center; }
+  .tag-pill.changed { background:#3a2e12; border-color:#b8860b; color:#f1d28a; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Lineage</h1><span class="spacer"></span>
+  {% if combination %}<span class="muted-sm">family of “{{ combination.display_name }}”</span>{% endif %}
+</div>
+
+{% if not family %}
+<div class="panel">
+  <p class="muted">No such combination, or it has no recorded lineage.</p>
+</div>
+{% else %}
+
+{% macro diff_pills(rows) %}
+{% set shown = rows | selectattr('changed') | list %}
+{% if shown %}
+<div class="lineage-diff">
+  <span class="muted-sm">changes:</span>
+  {% for d in shown %}
+  <span class="tag-pill changed" title="{{ d.status }}">
+    {{ d.name }}:
+    {%- if d.status == 'added' %} + {{ '%g'|format(d.child_weight) }}
+    {%- elif d.status == 'removed' %} − (was {{ '%g'|format(d.parent_weight) }})
+    {%- else %} {{ '%g'|format(d.parent_weight) }} → {{ '%g'|format(d.child_weight) }}{% endif %}
+  </span>
+  {% endfor %}
+</div>
+{% else %}
+<div class="lineage-diff"><span class="muted-sm">no weight changes from parent</span></div>
+{% endif %}
+{% endmacro %}
+
+{% macro node(n, current_id, resolved, diffs) %}
+{% set c = n.combination %}
+{% set r = resolved.get(c.id) %}
+<li class="lineage-node">
+  <div class="lineage-card {% if c.id == current_id %}is-current{% endif %}">
+    <div class="lineage-head">
+      <strong>{{ c.display_name }}</strong>
+      {% if c.id == current_id %}<span class="tag-pill">you are here</span>{% endif %}
+      <span class="spacer grow"></span>
+      <div class="lineage-actions">
+        <a class="btn small" href="/dialin/{{ c.id }}?return_to=/lineage/{{ current_id }}">Dial in</a>
+        <button class="small" onclick="navigator.clipboard.writeText(this.dataset.copy)"
+                data-copy="{{ (r.style_fragments|join(', ')) if r else '' }}">Copy</button>
+      </div>
+    </div>
+    {% if r %}
+    <div class="muted-sm">total style-LoRA weight: {{ '%.2f'|format(r.total_style_lora_weight) }}</div>
+    <div class="assembled">{{ r.style_fragments|join(', ') }}</div>
+    {% endif %}
+    {% if c.id in diffs %}{{ diff_pills(diffs[c.id]) }}{% endif %}
+  </div>
+  {% if n.children %}
+  <ul>
+    {% for child in n.children %}{{ node(child, current_id, resolved, diffs) }}{% endfor %}
+  </ul>
+  {% endif %}
+</li>
+{% endmacro %}
+
+<div class="panel">
+  <ul class="lineage-tree">
+    {{ node(family, combination_id, resolved, diffs) }}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

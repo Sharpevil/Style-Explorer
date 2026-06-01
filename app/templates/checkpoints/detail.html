@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ cp.name }} · Checkpoints{% endblock %}
+{% block content %}
+<div class="page-head">
+  <a href="/checkpoints">← Checkpoints</a><span class="spacer"></span>
+</div>
+<h1 class="mono" style="font-size:1.1rem">{{ cp.name }}</h1>
+
+<form method="post" action="/checkpoints/{{ cp.id }}" class="panel">
+  <h3>Render settings</h3>
+  <div class="row">
+    <label class="field"><span>Base family</span><input type="text" name="base_family" value="{{ cp.base_family or '' }}"></label>
+    <label class="field"><span>Sampler</span><input type="text" name="sampler" value="{{ cp.sampler or '' }}"></label>
+    <label class="field"><span>Scheduler</span><input type="text" name="scheduler" value="{{ cp.scheduler or '' }}"></label>
+  </div>
+  <div class="row">
+    <label class="field"><span>Steps</span><input type="number" name="steps" value="{{ cp.steps or 0 }}"></label>
+    <label class="field"><span>CFG scale</span><input type="number" step="0.1" name="cfg_scale" value="{{ cp.cfg_scale or 0 }}"></label>
+    <label class="field"><span>Clip skip</span><input type="number" name="clip_skip" value="{{ cp.clip_skip or 0 }}"></label>
+    <label class="field"><span>Base width</span><input type="number" name="base_width" value="{{ cp.base_width or 0 }}"></label>
+    <label class="field"><span>Base height</span><input type="number" name="base_height" value="{{ cp.base_height or 0 }}"></label>
+  </div>
+
+  <h3>Hires fix</h3>
+  <div class="row">
+    <label class="field"><span>Enabled</span>
+      <select name="hr_enabled"><option value="false" {% if not hires.get('enabled') %}selected{% endif %}>off</option><option value="true" {% if hires.get('enabled') %}selected{% endif %}>on</option></select></label>
+    <label class="field"><span>Upscaler</span><input type="text" name="hr_upscaler" value="{{ hires.get('upscaler') or '' }}"></label>
+    <label class="field"><span>Hires steps</span><input type="number" name="hr_steps" value="{{ hires.get('hires_steps') or 0 }}"></label>
+    <label class="field"><span>Denoise</span><input type="number" step="0.05" name="hr_denoise" value="{{ hires.get('denoise') or 0 }}"></label>
+    <label class="field"><span>Scale</span><input type="number" step="0.1" name="hr_scale" value="{{ hires.get('scale') or 0 }}"></label>
+  </div>
+
+  <h3>Default prompt</h3>
+  <p class="muted-sm">The checkpoint-defaults extension doesn't store a negative prompt — set it here.</p>
+  <label class="field"><span>Default positive</span><textarea name="default_positive">{{ cp.default_positive or '' }}</textarea></label>
+  <label class="field"><span>Default negative</span><textarea name="default_negative">{{ cp.default_negative or '' }}</textarea></label>
+  <label class="field"><span>Notes</span><input type="text" name="notes" value="{{ cp.notes or '' }}"></label>
+
+  <button class="primary" type="submit">Save</button>
+</form>
+
+<div class="panel">
+  <h3>Copy these settings to a new checkpoint</h3>
+  <form method="post" action="/checkpoints/{{ cp.id }}/copy" class="row" style="align-items:center">
+    <input type="text" name="new_name" placeholder="new checkpoint name / Forge id" class="grow">
+    <button type="submit">Copy from this</button>
+  </form>
+</div>
+{% endblock %}

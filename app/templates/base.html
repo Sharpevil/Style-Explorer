@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>{% block title %}Style Explorer{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <!-- Vendored locally: fully local, zero external calls at runtime (design §1). -->
+  <script src="/static/vendor/htmx.min.js" defer></script>
+  <script src="/static/vendor/alpine.min.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Style&nbsp;Explorer</a>
+    <nav class="nav">
+      <a href="/" title="Home — where to start">Home</a>
+      <a href="/judge" title="Generate &amp; judge, or just rate what's ready">Play</a>
+      <a href="/rankings" title="What's winning — tier list + ladder">Rankings</a>
+      <a href="/queue" title="What's rendering &amp; queued — reorder/cancel jobs">Queue</a>
+      <a href="/import" title="Drop in images you already made and rate them">Import</a>
+      <span class="nav-sep" aria-hidden="true">·</span>
+      <a href="/library/styles" title="Your reusable style fragments (paste a block)">Styles</a>
+      <a href="/library/combinations" title="Weighted sets of styles">Combos</a>
+      <a href="/library/loras" title="Your LoRA registry">LoRAs</a>
+      <a href="/checkpoints" title="Models + their render settings & default prompts">Checkpoints</a>
+      <a href="/subjects" title="What to draw — kept separate from style">Subjects</a>
+      <a href="/insights/cross" title="Compare combos across checkpoints">Cross</a>
+      <a href="/insights/ingredients" title="Which styles pull their weight">Ingredients</a>
+      <a href="/keepers" title="Images you've bookmarked">Keepers</a>
+      <a href="/rejected" title="Vetoed combos — un-veto here">Rejected</a>
+    </nav>
+    <div class="forge-pill"
+         hx-get="/forge/status" hx-trigger="load, every 15s" hx-swap="innerHTML">
+      <span class="muted">checking Forge…</span>
+    </div>
+  </header>
+
+  <main class="content">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

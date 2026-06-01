@@ -1,0 +1,12 @@
+{# Forge connection status pill / inline indicator. #}
+{% if status.ok %}
+  <span class="badge ok" title="{{ status.detail }}">
+    ● Forge connected{% if status.model_count is not none %} · {{ status.model_count }} models{% endif %}
+  </span>
+{% elif status.reachable and not status.api_enabled %}
+  <span class="badge warn" title="{{ status.detail }}">
+    ● Forge up, API off — relaunch with <code>--api</code>
+  </span>
+{% else %}
+  <span class="badge err" title="{{ status.detail }}">● Forge not reachable</span>
+{% endif %}

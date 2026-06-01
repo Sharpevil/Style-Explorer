@@ -1,0 +1,80 @@
+{% macro keepers_body(generations, combos, resolved) %}
+{% if generations %}
+<div class="gallery-grid">
+  {% for g in generations %}
+  {% set combo = combos.get(g.id) %}
+  {% set r = resolved.get(g.id) %}
+  <div class="gallery-card" x-data="{ peek: false }">
+    {% if g.thumb_path %}
+    <img class="gallery-thumb" src="/thumbs/{{ g.thumb_path }}" alt="keeper {{ g.id }}" loading="lazy">
+    {% elif g.image_path %}
+    <img class="gallery-thumb" src="/media/{{ g.image_path }}" alt="keeper {{ g.id }}" loading="lazy">
+    {% else %}
+    <div class="gallery-thumb gallery-noimg">no image</div>
+    {% endif %}
+    <div class="gallery-meta">
+      <strong>{% if combo %}{{ combo.display_name }}{% else %}(no combination){% endif %}</strong>
+      <div class="gallery-actions">
+        <button type="button" class="small" @click="peek = !peek" title="Peek params">👁 peek</button>
+        <button type="button" class="small"
+                onclick="navigator.clipboard.writeText(this.dataset.copy)"
+                data-copy="{{ (r.style_fragments|join(', ')) if r else '' }}">Copy</button>
+        <button class="small danger" title="Remove keeper"
+                hx-post="/keepers/{{ g.id }}/toggle"
+                hx-target="#keepers-body" hx-swap="innerHTML">Un-keep</button>
+      </div>
+    </div>
+    <div class="assembled" x-show="peek" x-cloak>
+      <div class="muted-sm">positive</div>
+      <div class="mono">{{ g.full_positive }}</div>
+      {% if g.full_negative %}
+      <div class="muted-sm">negative</div>
+      <div class="mono">{{ g.full_negative }}</div>
+      {% endif %}
+      <div class="muted-sm">seed {{ g.seed if g.seed is not none else '—' }}</div>
+      {% if r and r.styles %}
+      <div class="muted-sm">resolved weights (total style-LoRA {{ '%.2f'|format(r.total_style_lora_weight) }})</div>
+      <div class="row" style="flex-wrap:wrap; gap:4px">
+        {% for s in r.styles %}<span class="tag-pill">{{ s.name }}×{{ '%g'|format(s.weight_multiplier) }}</span>{% endfor %}
+      </div>
+      {% endif %}
+      {% if g.combination_id %}
+      <div style="margin-top:6px"><a class="btn small" href="/lineage/{{ g.combination_id }}">View lineage</a></div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="panel">
+  <p class="muted">No keepers yet. Mark a generation as a keeper (⭐) while judging and it shows up here.</p>
+</div>
+{% endif %}
+{% endmacro %}
+
+{% if body_only %}
+{{ keepers_body(generations, combos, resolved) }}
+{% else %}
+{% extends "base.html" %}
+{% block title %}Keepers · Style Explorer{% endblock %}
+{% block head %}
+<style>
+  .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:14px; }
+  .gallery-card { background:var(--panel,#1c1c20); border:1px solid var(--border,#333); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; }
+  .gallery-thumb { width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:#0008; }
+  .gallery-noimg { display:flex; align-items:center; justify-content:center; color:#888; font-size:.85rem; }
+  .gallery-meta { padding:8px 10px; display:flex; flex-direction:column; gap:6px; }
+  .gallery-actions { display:flex; flex-wrap:wrap; gap:6px; }
+  .gallery-card .assembled { margin:0 10px 10px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Keepers</h1><span class="spacer"></span>
+  <span class="muted-sm">{{ generations|length }} favorited generation{{ '' if generations|length == 1 else 's' }}</span>
+</div>
+<div id="keepers-body">
+{{ keepers_body(generations, combos, resolved) }}
+</div>
+{% endblock %}
+{% endif %}

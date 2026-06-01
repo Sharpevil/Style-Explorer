@@ -1,0 +1,51 @@
+{% if not ladder or not ladder.rows %}
+<div class="panel">
+  <p class="muted">No judgements yet for this checkpoint — head to the Judge tab to start rating.</p>
+</div>
+{% else %}
+<p class="muted-sm">{{ ladder.n_combos }} combinations · {{ ladder.n_matches }} matches</p>
+
+<div class="tier-list">
+  {% for t in ['S', 'A', 'B', 'C', 'D'] %}
+  {% set tier_rows = ladder.rows | selectattr('tier', 'equalto', t) | list %}
+  {% if tier_rows %}
+  <div class="tier-row">
+    <div class="tier-label tier-{{ t }}">{{ t }}</div>
+    <div class="tier-items">
+      {% for row in tier_rows %}
+      <span class="tier-chip">{{ row.display_name }}{% if row.rd > 100 %} <span class="tentative">tentative</span>{% endif %}</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% endfor %}
+</div>
+
+<table class="grid">
+  <thead><tr>
+    <th>Rank</th><th>Combination</th><th>Tier</th><th>Rating</th><th>RD</th>
+    <th>Conservative</th><th>Matches / Stars</th><th>Confidence</th><th></th>
+  </tr></thead>
+  <tbody>
+    {% for row in ladder.rows %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ row.display_name }}</td>
+      <td><span class="tier-label tier-{{ row.tier }}">{{ row.tier }}</span></td>
+      <td>{{ '%.0f'|format(row.rating) }}</td>
+      <td>{{ '%.0f'|format(row.rd) }}</td>
+      <td>{{ '%.0f'|format(row.conservative) }}</td>
+      <td>{{ row.n_matches }} / {{ row.n_stars }}</td>
+      <td>
+        {% if row.rd <= 100 %}
+        <span class="confidence proven">proven</span>
+        {% else %}
+        <span class="confidence tentative">tentative</span>
+        {% endif %}
+      </td>
+      <td><button class="small" onclick="navigator.clipboard.writeText(this.dataset.copy)" data-copy="{{ row.display_name }}">Copy</button></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}

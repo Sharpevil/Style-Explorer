@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Play · Style Explorer{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Play</h1></div>
+
+<div x-data="judgeKeys()">
+  <div id="deck"
+       hx-get="/judge/next?checkpoint_id={{ start_ckpt }}&source={{ start_src }}"
+       hx-trigger="load" hx-target="#deck" hx-swap="innerHTML">
+    <p class="muted">Loading…</p>
+  </div>
+</div>
+
+<script>
+function judgeKeys() {
+  return {
+    init() {
+      window.addEventListener("keydown", (e) => {
+        const t = e.target;
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+        const el = document.querySelector('#deck [data-key="' + e.key.toLowerCase() + '"]');
+        if (el) { e.preventDefault(); el.click(); }
+      });
+    },
+  };
+}
+</script>
+{% endblock %}

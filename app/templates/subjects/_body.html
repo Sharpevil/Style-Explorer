@@ -1,0 +1,52 @@
+{% if flash %}<div class="flash ok">{{ flash }}</div>{% endif %}
+<div class="toolbar">
+  {% for c in categories %}<span class="tag-pill {% if c.is_default %}kind-style{% endif %}">{{ c.name }}</span>{% endfor %}
+</div>
+{% for s in subjects %}
+<div class="list-item" x-data="{ edit: false }">
+  <div class="grow">
+    <strong>{{ s.name }}</strong>
+    {% if s.content_category %}<span class="tag-pill">{{ s.content_category.name }}</span>{% endif %}
+    {% if s.parent_prompt_id %}<span class="tag-pill">variant</span>{% endif %}
+    {% if s.regional %}<span class="tag-pill kind-style" title="{{ s.regional.summary }}">🧩 Regional Prompter</span>{% endif %}
+    {% if '{' in s.positive_content and '|' in s.positive_content %}<span class="tag-pill" title="{a|b|c} resolves to a random pick each render">🎲 dynamic</span>{% endif %}
+    {% if s.width and s.height %}<span class="tag-pill" title="Preferred render size">📐 {{ s.width }}×{{ s.height }}</span>{% endif %}
+    {% if s.hires is not none %}<span class="tag-pill" title="Hi-res fix preference">{{ '🔍 hi-res on' if s.hires else '🔍 hi-res off' }}</span>{% endif %}
+    <div class="mono muted-sm">{{ s.positive_content }}</div>
+    {% if s.negative_content %}<div class="muted-sm">neg: {{ s.negative_content }}</div>{% endif %}
+
+    <form x-show="edit" x-cloak hx-post="/subjects/{{ s.id }}/edit" hx-target="#subjects-body" hx-swap="innerHTML"
+          style="margin-top:10px; border-top:1px solid var(--border); padding-top:10px">
+      <div class="row">
+        <label class="field"><span>Name</span><input type="text" name="name" value="{{ s.name }}"></label>
+        <label class="field"><span>Category</span>
+          <select name="content_category_id">
+            {% for c in categories %}<option value="{{ c.id }}" {% if s.content_category_id == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+          </select></label>
+      </div>
+      <label class="field"><span>Positive content</span><textarea name="positive_content">{{ s.positive_content }}</textarea></label>
+      <label class="field"><span>Negative content (optional)</span><textarea name="negative_content">{{ s.negative_content or '' }}</textarea></label>
+      <div class="row">
+        <label class="field" style="max-width:120px"><span>Width</span>
+          <input type="number" name="width" min="64" step="8" value="{{ s.width or '' }}" placeholder="auto"></label>
+        <label class="field" style="max-width:120px"><span>Height</span>
+          <input type="number" name="height" min="64" step="8" value="{{ s.height or '' }}" placeholder="auto"></label>
+        <label class="field" style="max-width:160px"><span>Hi-res fix</span>
+          <select name="hires">
+            <option value="" {% if s.hires is none %}selected{% endif %}>Auto (checkpoint)</option>
+            <option value="true" {% if s.hires is true %}selected{% endif %}>On</option>
+            <option value="false" {% if s.hires is false %}selected{% endif %}>Off</option>
+          </select></label>
+      </div>
+      <button class="primary small" type="submit">Save</button>
+      <button class="small" type="button" @click="edit = false">Cancel</button>
+    </form>
+  </div>
+  <button class="small" type="button" @click="edit = !edit" title="Edit this subject">Edit</button>
+  <button class="small" hx-post="/subjects/{{ s.id }}/fork" hx-target="#subjects-body" hx-swap="innerHTML">Fork variant</button>
+  <button class="small danger" hx-post="/subjects/{{ s.id }}/delete" hx-target="#subjects-body" hx-swap="innerHTML"
+          hx-confirm="Delete '{{ s.name }}'?">Delete</button>
+</div>
+{% else %}
+<p class="muted">No subjects yet — add one above.</p>
+{% endfor %}
